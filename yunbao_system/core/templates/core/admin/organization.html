@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>组织管理 - 企业管理系统</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .sidebar {
+            background: #2c3e50;
+            color: white;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            transition: all 0.3s ease;
+        }
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #34495e;
+        }
+        .sidebar-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .nav-link {
+            color: #ecf0f1;
+            padding: 15px 20px;
+            transition: all 0.3s ease;
+        }
+        .nav-link:hover {
+            background: #34495e;
+            color: white;
+        }
+        .nav-link.active {
+            background: #3498db;
+            color: white;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .top-nav {
+            background: white;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        .top-nav .user-info {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .top-nav .user-info span {
+            margin-right: 15px;
+        }
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            background: #3498db;
+            color: white;
+            border-radius: 10px 10px 0 0;
+        }
+        .card-body {
+            padding: 20px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .department-tree {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 400px;
+        }
+        .department-item {
+            margin-bottom: 10px;
+        }
+        .department-name {
+            font-weight: 600;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        .department-name:hover {
+            background: #e9ecef;
+        }
+        .user-list {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        .user-item {
+            padding: 5px 10px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        .user-item:hover {
+            background: #e9ecef;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-control {
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .message {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fa fa-building-o"></i> 企业管理系统</h3>
+        </div>
+        <nav class="nav flex-column">
+            <a class="nav-link" href="{% url 'admin_dashboard' %}"><i class="fa fa-dashboard"></i> 仪表盘</a>
+            <a class="nav-link active" href="{% url 'organization_management' %}"><i class="fa fa-sitemap"></i> 组织列表</a>
+            <a class="nav-link" href="{% url 'material_management' %}"><i class="fa fa-cubes"></i> 物资管理</a>
+            <a class="nav-link" href="{% url 'system_management' %}"><i class="fa fa-cog"></i> 系统管理</a>
+            <a class="nav-link" href="{% url 'logout' %}"><i class="fa fa-sign-out"></i> 退出登录</a>
+        </nav>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <!-- 顶部导航 -->
+        <div class="top-nav">
+            <div class="user-info">
+                <span>欢迎，{{ request.user.username }}</span>
+                <span class="badge bg-primary">{{ request.user.get_role_display }}</span>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="mb-4">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="fa fa-plus"></i> 添加用户</button>
+            <button class="btn btn-primary ms-2" data-bs-toggle="modal" data-bs-target="#addDepartmentModal"><i class="fa fa-plus"></i> 添加部门</button>
+        </div>
+
+        <!-- 组织架构 -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fa fa-sitemap"></i> 组织架构</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- 部门树 -->
+                    <div class="col-md-4">
+                        <div class="department-tree">
+                            <h5>部门列表</h5>
+                            <hr>
+                            {% for department in departments %}
+                                <div class="department-item">
+                                    <div class="department-name d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="fa fa-folder"></i> {{ department.name }}
+                                        </div>
+                                        <div>
+                                            <button class="btn btn-sm btn-primary edit-department-btn" 
+                                                    data-department-id="{{ department.id }}" 
+                                                    data-department-name="{{ department.name }}"><i class="fa fa-edit"></i></button>
+                                            <button class="btn btn-sm btn-danger ms-1 delete-department-btn" data-department-id="{{ department.id }}"><i class="fa fa-trash"></i></button>
+                                        </div>
+                                    </div>
+                                    <div class="user-list">
+                                        {% for user in users %}
+                                            {% if user.department == department %}
+                                                <div class="user-item">
+                                                    <i class="fa fa-user"></i> {{ user.username }}
+                                                    <span class="badge bg-secondary ms-2">{{ user.get_role_display }}</span>
+                                                </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <!-- 用户列表 -->
+                    <div class="col-md-8">
+                        <h5>用户列表</h5>
+                        <hr>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>用户名</th>
+                                        <th>部门</th>
+                                        <th>联系电话</th>
+                                        <th>角色</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for user in users %}
+                                        <tr>
+                                            <td>{{ user.username }}</td>
+                                            <td>{{ user.department.name }}</td>
+                                            <td>{{ user.phone }}</td>
+                                            <td>{{ user.get_role_display }}</td>
+                                            <td>{{ user.create_time|date:"Y-m-d H:i:s" }}</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-primary edit-user-btn" 
+                                                        data-user-id="{{ user.id }}" 
+                                                        data-username="{{ user.username }}" 
+                                                        data-department-id="{{ user.department.id }}" 
+                                                        data-phone="{{ user.phone }}" 
+                                                        data-role="{{ user.role }}"><i class="fa fa-edit"></i> 编辑</button>
+                                                <button class="btn btn-sm btn-danger ms-1 delete-user-btn" data-user-id="{{ user.id }}"><i class="fa fa-trash"></i> 删除</button>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加用户模态框 -->
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addUserModalLabel">添加用户</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="form-group">
+                            <label for="username">用户名 *</label>
+                            <input type="text" class="form-control" id="username" placeholder="请输入用户名">
+                        </div>
+                        <div class="form-group">
+                            <label for="department">部门 *</label>
+                            <select class="form-control" id="department">
+                                <option value="">请选择部门</option>
+                                {% for dept in departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">联系电话</label>
+                            <input type="text" class="form-control" id="phone" placeholder="请输入联系电话">
+                        </div>
+                        <div class="form-group">
+                            <label for="role">角色 *</label>
+                            <select class="form-control" id="role">
+                                <option value="employee">普通用户</option>
+                                <option value="operator">运维人员</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="password">密码（留空默认 111111）</label>
+                            <input type="password" class="form-control" id="password" placeholder="请输入密码">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加部门模态框 -->
+    <div class="modal fade" id="addDepartmentModal" tabindex="-1" aria-labelledby="addDepartmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addDepartmentModalLabel">添加部门</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="form-group">
+                            <label for="departmentName">部门名称 *</label>
+                            <input type="text" class="form-control" id="departmentName" placeholder="请输入部门名称">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑用户模态框 -->
+    <div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editUserModalLabel">编辑用户</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-user-form">
+                        {% csrf_token %}
+                        <input type="hidden" id="edit-user-id">
+                        <div class="form-group">
+                            <label for="edit-username">用户名 *</label>
+                            <input type="text" class="form-control" id="edit-username" placeholder="请输入用户名">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-department">部门 *</label>
+                            <select class="form-control" id="edit-department">
+                                <option value="">请选择部门</option>
+                                {% for dept in departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-phone">联系电话</label>
+                            <input type="text" class="form-control" id="edit-phone" placeholder="请输入联系电话">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-role">角色 *</label>
+                            <select class="form-control" id="edit-role">
+                                <option value="employee">普通用户</option>
+                                <option value="operator">运维人员</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-password">密码（留空不修改）</label>
+                            <input type="password" class="form-control" id="edit-password" placeholder="请输入密码">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="save-user-btn">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑部门模态框 -->
+    <div class="modal fade" id="editDepartmentModal" tabindex="-1" aria-labelledby="editDepartmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editDepartmentModalLabel">编辑部门</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-department-form">
+                        {% csrf_token %}
+                        <input type="hidden" id="edit-department-id">
+                        <div class="form-group">
+                            <label for="edit-departmentName">部门名称 *</label>
+                            <input type="text" class="form-control" id="edit-departmentName" placeholder="请输入部门名称">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="save-department-btn">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        // 编辑用户按钮点击事件
+        $('.edit-user-btn').click(function() {
+            const userId = $(this).data('user-id');
+            const username = $(this).data('username');
+            const departmentId = $(this).data('department-id');
+            const phone = $(this).data('phone');
+            const role = $(this).data('role');
+            
+            // 填充用户信息到模态框
+            $('#edit-user-id').val(userId);
+            $('#edit-username').val(username);
+            $('#edit-department').val(departmentId);
+            $('#edit-phone').val(phone);
+            $('#edit-role').val(role);
+            
+            $('#editUserModal').modal('show');
+        });
+
+        // 保存用户编辑
+        $('#save-user-btn').click(function() {
+            const userId = $('#edit-user-id').val();
+            const username = $('#edit-username').val();
+            const department = $('#edit-department').val();
+            const phone = $('#edit-phone').val();
+            const role = $('#edit-role').val();
+            const password = $('#edit-password').val();
+
+            // 简单验证
+            if (!username || !department || !role) {
+                alert('请填写必填字段');
+                return;
+            }
+
+            // 发送AJAX请求提交编辑信息
+            $.ajax({
+                url: '{% url "edit_user" %}',
+                type: 'POST',
+                data: {
+                    csrfmiddlewaretoken: $('input[name="csrfmiddlewaretoken"]').val(),
+                    user_id: userId,
+                    username: username,
+                    department: department,
+                    phone: phone,
+                    role: role,
+                    password: password
+                },
+                success: function(response) {
+                    if (response.success) {
+                        alert(response.message);
+                        $('#editUserModal').modal('hide');
+                        // 刷新页面
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1000);
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function() {
+                    alert('编辑失败，请稍后重试');
+                }
+            });
+        });
+
+        // 删除用户按钮点击事件
+        $('.delete-user-btn').click(function() {
+            const userId = $(this).data('user-id');
+            if (confirm('确定要删除这个用户吗？')) {
+                // 发送AJAX请求删除用户
+                $.ajax({
+                    url: '{% url "delete_user" %}',
+                    type: 'POST',
+                    data: {
+                        csrfmiddlewaretoken: $('input[name="csrfmiddlewaretoken"]').val(),
+                        user_id: userId
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            // 刷新页面
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('删除失败，请稍后重试');
+                    }
+                });
+            }
+        });
+
+        // 编辑部门按钮点击事件
+        $('.edit-department-btn').click(function() {
+            const departmentId = $(this).data('department-id');
+            const departmentName = $(this).data('department-name');
+            
+            // 填充部门信息到模态框
+            $('#edit-department-id').val(departmentId);
+            $('#edit-departmentName').val(departmentName);
+            
+            $('#editDepartmentModal').modal('show');
+        });
+
+        // 保存部门编辑
+        $('#save-department-btn').click(function() {
+            const departmentId = $('#edit-department-id').val();
+            const departmentName = $('#edit-departmentName').val();
+
+            // 简单验证
+            if (!departmentName) {
+                alert('请填写部门名称');
+                return;
+            }
+
+            // 发送AJAX请求提交编辑信息
+            $.ajax({
+                url: '{% url "edit_department" %}',
+                type: 'POST',
+                data: {
+                    csrfmiddlewaretoken: $('input[name="csrfmiddlewaretoken"]').val(),
+                    department_id: departmentId,
+                    name: departmentName
+                },
+                success: function(response) {
+                    if (response.success) {
+                        alert(response.message);
+                        $('#editDepartmentModal').modal('hide');
+                        // 刷新页面
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1000);
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function() {
+                    alert('编辑失败，请稍后重试');
+                }
+            });
+        });
+
+        // 删除部门按钮点击事件
+        $('.delete-department-btn').click(function() {
+            const departmentId = $(this).data('department-id');
+            if (confirm('确定要删除这个部门吗？删除部门会影响该部门下的所有用户。')) {
+                // 发送AJAX请求删除部门
+                $.ajax({
+                    url: '{% url "delete_department" %}',
+                    type: 'POST',
+                    data: {
+                        csrfmiddlewaretoken: $('input[name="csrfmiddlewaretoken"]').val(),
+                        department_id: departmentId
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            // 刷新页面
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1000);
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('删除失败，请稍后重试');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

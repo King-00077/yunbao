@@ -1,0 +1,22 @@
+# Django
+*.log
+__pycache__/
+db.sqlite3
+
+# Python
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Virtual environment
+venv/
+env/
+
+# Local settings
+local_settings.py
