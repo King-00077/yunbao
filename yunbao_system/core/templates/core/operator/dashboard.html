@@ -178,6 +178,17 @@
             background: #27ae60;
             color: white;
         }
+        .ticket-number-link {
+            color: #3498db;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .ticket-number-link:hover {
+            color: #2980b9;
+        }
+        button {
+            outline: none !important;
+        }
     </style>
 </head>
 <body>
@@ -188,6 +199,7 @@
         </div>
         <nav class="nav flex-column">
             <a class="nav-link active nav-item" data-target="dashboard"><i class="fa fa-dashboard"></i> 仪表盘</a>
+            <a class="nav-link nav-item" data-target="ticket"><i class="fa fa-ticket"></i> 待处理工单</a>
             <a class="nav-link" href="{% url 'logout' %}"><i class="fa fa-sign-out"></i> 退出登录</a>
         </nav>
     </div>
@@ -270,7 +282,7 @@
                                 <tbody>
                                     {% for ticket in pending_ticket_list|slice:5 %}
                                         <tr>
-                                            <td>{{ ticket.ticket_number }}</td>
+                                            <td><a href="#" class="ticket-number-link" data-bs-toggle="modal" data-bs-target="#viewTicketModal" data-ticket-id="{{ ticket.id }}" data-ticket-type="fault">{{ ticket.ticket_number }}</a></td>
                                             <td>电脑</td>
                                             <td>{{ ticket.location|default:"未设置" }}</td>
                                             <td>{{ ticket.submitter.username }}</td>
@@ -280,13 +292,14 @@
                                             </td>
                                             <td>{{ ticket.submit_time|date:"Y-m-d H:i:s" }}</td>
                                             <td>
+                                                <button class="btn btn-sm btn-primary process-ticket-btn" data-ticket-id="{{ ticket.id }}"><i class="fa fa-check"></i> 处理</button>
                                                 <button class="btn btn-sm btn-primary view-ticket-btn" data-bs-toggle="modal" data-bs-target="#viewTicketModal" data-ticket-id="{{ ticket.id }}" data-ticket-type="fault"><i class="fa fa-eye"></i> 查看</button>
                                             </td>
                                         </tr>
                                     {% endfor %}
                                     {% for ticket in completed_ticket_list|slice:5 %}
                                         <tr>
-                                            <td>{{ ticket.ticket_number }}</td>
+                                            <td><a href="#" class="ticket-number-link" data-bs-toggle="modal" data-bs-target="#viewTicketModal" data-ticket-id="{{ ticket.id }}" data-ticket-type="fault">{{ ticket.ticket_number }}</a></td>
                                             <td>电脑</td>
                                             <td>{{ ticket.location|default:"未设置" }}</td>
                                             <td>{{ ticket.submitter.username }}</td>
@@ -395,6 +408,12 @@
                                 <label for="processing-result">处理结果</label>
                                 <textarea class="form-control" id="processing-result" name="processing_result" rows="3" placeholder="请输入处理结果"></textarea>
                             </div>
+                            <div class="form-group">
+                                <label for="processing-status">处理状态</label>
+                                <select class="form-control" id="processing-status" name="processing_status">
+                                    <option value="completed">已处理</option>
+                                </select>
+                            </div>
                         </form>
                     </div>
                     <div class="modal-footer">
@@ -417,6 +436,7 @@
                         <!-- 工单详情将通过AJAX加载 -->
                     </div>
                     <div class="modal-footer">
+                        <button type="button" class="btn btn-primary process-ticket-btn" data-ticket-id="" data-bs-toggle="modal" data-bs-target="#processModal"><i class="fa fa-check"></i> 处理</button>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
                     </div>
                 </div>
@@ -482,17 +502,26 @@
             $('#ticket-id').val(ticketId);
         });
         
+        // 处理按钮点击事件
+        $('.process-ticket-btn').click(function() {
+            const ticketId = $(this).data('ticket-id');
+            $('#ticket-id').val(ticketId);
+            $('#processModal').modal('show');
+        });
+        
         // 提交处理结果
         $('#submit-process').click(function() {
             const ticketId = $('#ticket-id').val();
             const processingResult = $('#processing-result').val();
+            const processingStatus = $('#processing-status').val();
             
             $.ajax({
                 url: `{% url "process_fault_ticket" 0 %}`.replace('0', ticketId),
                 type: 'POST',
                 data: {
                     csrfmiddlewaretoken: $('input[name="csrfmiddlewaretoken"]').val(),
-                    processing_result: processingResult
+                    processing_result: processingResult,
+                    processing_status: processingStatus
                 },
                 success: function(response) {
                     if (response.success) {
@@ -519,6 +548,10 @@
             const ticketId = button.data('ticket-id');
             const ticketType = button.data('ticket-type');
             const modalBody = $('#ticket-details');
+            const processButton = $(this).find('.process-ticket-btn');
+            
+            // 设置处理按钮的工单ID
+            processButton.data('ticket-id', ticketId);
             
             // 显示加载中
             modalBody.html('<div class="text-center"><i class="fa fa-spinner fa-spin"></i> 加载中...</div>');

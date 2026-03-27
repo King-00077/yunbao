@@ -281,9 +281,10 @@ def process_fault_ticket(request, ticket_id):
     
     if request.method == 'POST':
         processing_result = request.POST.get('processing_result', '')
+        processing_status = request.POST.get('processing_status', 'completed')
         
         # 更新工单状态
-        ticket.status = 'completed'
+        ticket.status = processing_status
         ticket.processing_result = processing_result
         ticket.process_time = timezone.now()
         ticket.save()
